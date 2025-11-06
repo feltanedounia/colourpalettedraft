@@ -8,11 +8,13 @@ import { Header } from './components/Header';
 import { ProgressBar } from './components/ProgressBar';
 import type { UserDetails, AnalysisResult } from './types';
 import { analyzeUserForPalette } from './services/geminiService';
+import { CommunityFeed } from './components/community/CommunityFeed';
 
 const TOTAL_STEPS = 3;
 
 export default function App() {
   const [step, setStep] = useState(0);
+  const [view, setView] = useState<'analysis' | 'community'>('analysis');
   const [userDetails, setUserDetails] = useState<UserDetails>({
     name: '',
     gender: '',
@@ -50,6 +52,7 @@ export default function App() {
 
   const handleRestart = () => {
     setStep(0);
+    setView('analysis');
     setUserDetails({
       name: '',
       gender: '',
@@ -59,8 +62,16 @@ export default function App() {
     setAnalysisResult(null);
     setError(null);
   };
+  
+  const handleNavigate = (newView: 'analysis' | 'community') => {
+      if (newView === 'analysis' && view === 'analysis') {
+          handleRestart();
+      } else {
+        setView(newView);
+      }
+  }
 
-  const renderStep = () => {
+  const renderAnalysisSteps = () => {
     switch (step) {
       case 0:
         return <WelcomeStep onStart={handleWelcome} />;
@@ -71,19 +82,34 @@ export default function App() {
       case 3:
         return <AnalysisStep />;
       case 4:
-        return analysisResult && userImage && <ResultsStep result={analysisResult} image={userImage} onRestart={handleRestart} />;
+        return analysisResult && userImage && (
+            <ResultsStep 
+                result={analysisResult} 
+                image={userImage} 
+                onRestart={handleRestart}
+                userDetails={userDetails}
+                onShare={() => setView('community')}
+            />
+        );
       default:
         return <WelcomeStep onStart={handleWelcome} />;
     }
   };
+  
+  const renderContent = () => {
+      if (view === 'community') {
+          return <CommunityFeed />;
+      }
+      return renderAnalysisSteps();
+  }
 
   return (
     <div className="bg-stone-50 min-h-screen text-stone-800 flex flex-col items-center p-4 sm:p-6 lg:p-8">
       <div className="w-full max-w-4xl mx-auto">
-        <Header />
-        {step > 0 && step < 4 && <ProgressBar currentStep={step} totalSteps={TOTAL_STEPS} />}
+        <Header currentView={view} onNavigate={handleNavigate} />
+        {view === 'analysis' && step > 0 && step < 4 && <ProgressBar currentStep={step} totalSteps={TOTAL_STEPS} />}
         <main className="mt-8">
-          {renderStep()}
+          {renderContent()}
         </main>
       </div>
     </div>

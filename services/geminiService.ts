@@ -33,6 +33,7 @@ const responseSchema = {
         skinTone: { type: Type.STRING, description: "The user's identified skin tone and undertone (e.g., 'Fair with cool undertones', 'Medium with warm undertones', 'Deep with neutral undertones')." },
         seasonalPalette: { type: Type.STRING, description: "The seasonal color palette name (e.g., 'Warm Spring', 'Cool Winter')." },
         paletteDescription: { type: Type.STRING, description: "A brief, encouraging description of this color palette and why it suits the user." },
+        isWearingHijab: { type: Type.BOOLEAN, description: "Set to true if the person in the photo is wearing a hijab, otherwise false." },
         colors: {
             type: Type.ARRAY,
             items: {
@@ -52,9 +53,8 @@ const responseSchema = {
                 properties: {
                     item: { type: Type.STRING, description: "The type of fashion item (e.g., 'Blouse', 'Dress', 'Scarf')." },
                     description: { type: Type.STRING, description: "A description of the item and why it works with the palette." },
-                    imageUrl: { type: Type.STRING, description: "A publicly accessible URL for a high-quality image of a generic clothing item that represents the recommendation." }
                 },
-                required: ["item", "description", "imageUrl"],
+                required: ["item", "description"],
             },
             description: "An array of 3-4 fashion item recommendations.",
         },
@@ -71,7 +71,7 @@ const responseSchema = {
             description: "An array of 2-3 foundation shade recommendations from popular brands."
         },
     },
-    required: ["skinTone", "seasonalPalette", "paletteDescription", "colors", "fashionRecommendations", "foundationRecommendations"],
+    required: ["skinTone", "seasonalPalette", "paletteDescription", "isWearingHijab", "colors", "fashionRecommendations", "foundationRecommendations"],
 };
 
 
@@ -92,9 +92,9 @@ export const analyzeUserForPalette = async (
     Analysis Instructions:
     1.  Examine the user's photo to determine their skin tone and undertone. This is the most critical step. State this finding clearly (e.g., "Fair with cool undertones").
     2.  Based on the identified skin tone, natural hair color, and eye color from the photo, determine their seasonal color palette (e.g., Warm Spring, Cool Summer, Deep Autumn, etc.).
-    3.  Consider the user's employment status to tailor the fashion recommendations. For example, a student might appreciate more casual or versatile options, while someone who is employed might need professional attire suggestions.
-    4.  For each fashion recommendation, provide a publicly accessible URL to a high-quality image of a generic clothing item that represents the recommendation.
-    5.  Generate a response in the specified JSON format. Ensure all fields are populated with high-quality, relevant information. The hex codes must be valid. The recommendations should be encouraging and positive.
+    3.  Crucially, you must identify if the user is wearing a hijab in the photo. Set the 'isWearingHijab' boolean flag to true if they are, and false if they are not. This is vital for the image generation step.
+    4.  Consider the user's employment status to tailor the fashion recommendations. For example, a student might appreciate more casual or versatile options, while someone who is employed might need professional attire suggestions.
+    5.  Generate a response in the specified JSON format. Ensure all fields are populated with high-quality, relevant information. The hex codes must be valid. The recommendations should be encouraging and positive. Do not include image URLs in the fashion recommendations.
   `;
 
   try {
@@ -115,4 +115,42 @@ export const analyzeUserForPalette = async (
     console.error("Error calling Gemini API:", error);
     throw new Error("Failed to get analysis from AI service.");
   }
+};
+
+
+export const generateFashionImage = async (
+  item: string,
+  description: string,
+  seasonalPalette: string,
+  isWearingHijab: boolean
+): Promise<string> => {
+    const prompt = `Create a high-fashion, photorealistic image of a model showcasing a stylish outfit.
+    - Outfit Item: A ${item}.
+    - Description: The style is based on this description: "${description}".
+    - Color Palette: The outfit's colors must strictly adhere to the '${seasonalPalette}' seasonal color palette.
+    - Model: ${isWearingHijab ? 'The model is a woman gracefully wearing a hijab that complements the outfit.' : 'The model should reflect the style of the clothing.'}
+    - Setting: Clean, minimalist studio background with soft, flattering lighting.
+    - Image Style: Editorial, professional, high-resolution, photorealistic.
+    `;
+
+    try {
+        const response = await ai.models.generateImages({
+            model: 'imagen-4.0-generate-001',
+            prompt: prompt,
+            config: {
+              numberOfImages: 1,
+              outputMimeType: 'image/png',
+              aspectRatio: '3:4',
+            },
+        });
+        
+        if (response.generatedImages && response.generatedImages.length > 0) {
+            const base64ImageBytes = response.generatedImages[0].image.imageBytes;
+            return `data:image/png;base64,${base64ImageBytes}`;
+        }
+        throw new Error("No image was generated.");
+    } catch (error) {
+        console.error("Error generating fashion image with Imagen:", error);
+        throw new Error("Failed to generate fashion image.");
+    }
 };

@@ -12,7 +12,6 @@ export interface ColorInfo {
 export interface Recommendation {
   item: string;
   description: string;
-  imageUrl: string;
 }
 
 export interface FoundationRecommendation {
@@ -25,6 +24,29 @@ export interface AnalysisResult {
   seasonalPalette: string;
   paletteDescription: string;
   colors: ColorInfo[];
+  isWearingHijab: boolean;
   fashionRecommendations: Recommendation[];
   foundationRecommendations: FoundationRecommendation[];
+}
+
+export interface Comment {
+  id: string;
+  author: string;
+  text: string;
+  timestamp: string;
+}
+
+export interface CommunityPost {
+  id: string;
+  author: string;
+  avatarUrl: string; // URL to a generic avatar
+  timestamp: string;
+  text: string;
+  palette?: {
+    name: string;
+    colors: ColorInfo[];
+  };
+  userImage?: string; // base64 string of the user's photo
+  likes: number;
+  comments: Comment[];
 }
