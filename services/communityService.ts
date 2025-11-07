@@ -1,5 +1,6 @@
 import type { CommunityPost, Comment, AnalysisResult, UserDetails, ColorInfo } from '../types';
-import uuidv4 from 'uuid';
+import { v4 as uuid } from 'uuid';
+
 
 const STORAGE_KEY = 'communityPosts';
 
